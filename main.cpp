@@ -1,3 +1,26 @@
+/**
+ * @file        main.cpp
+ * @brief       Точка входа в программу uDayDock.
+ * @details     Данный файл содержит функцию main(), которая:
+ *              - Создает экземпляр QApplication;
+ *              - Задает имя организации и приложения (от них зависят QSettings и QStandardPaths,
+ *                в частности каталог, где лежит settings.set);
+ *              - Создает и отображает главное окно приложения
+ *              - Запускает цикл обработки событий Qt
+ *
+ * @author      Артур Маркарян
+ * @date        30.12.2026
+ * @version     0.1.1.0
+ * @license     LGPLv3
+ * @copyright   Arthur Markaryan
+ *
+ * @par Changelog:
+ * 30.12.2026   v0.1.1.0    Arthur Markaryan - style: add Doxygen file header.
+ * 30.12.2026   v0.1.0.0    Arthur Markaryan - feat: Initial implementation.
+ *
+ * @see         ...
+ */
+
 #include "udaydockwindow.h"
 
 #include <QApplication>
