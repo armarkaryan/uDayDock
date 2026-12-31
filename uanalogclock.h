@@ -12,8 +12,7 @@
  * @copyright   Arthur Markaryan
  *
  * @par Changelog:
- * 31.12.2026   v0.1.1.0    Arthur Markaryan - feat: implement analog clock
- *                                               functionality from AnalogClock.
+ * 31.12.2026   v0.1.1.0    Arthur Markaryan - feat: implement analog clock functionality from AnalogClock.
  * 30.12.2026   v0.1.0.0    Arthur Markaryan - feat: Initial implementation.
  *
  * @see         uAnalogClock

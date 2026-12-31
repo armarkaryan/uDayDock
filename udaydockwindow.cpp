@@ -5,8 +5,8 @@
  *              слоты обработки сигналов, обновление GUI.
  *
  * @author      Артур Маркарян
- * @date        30.12.2026
- * @version     0.1.1.0
+ * @date        31.12.2026
+ * @version     0.1.1.1
  * @license     LGPLv3
  * @copyright   Arthur Markaryan
  *

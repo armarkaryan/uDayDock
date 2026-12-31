@@ -42,5 +42,6 @@ int main(int argc, char *argv[])
     }
     uDayDockWindow w;
     w.show();
+    // w.showFullScreen();
     return a.exec();
 }
