@@ -30,8 +30,6 @@ uAnalogClock::uAnalogClock(QWidget *parent)
     QTimer *timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, QOverload<>::of(&uAnalogClock::update));
     timer->start(1000);
-
-    resize(200, 200);
 }
 
 uAnalogClock::~uAnalogClock()
