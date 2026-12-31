@@ -17,8 +17,8 @@
    <widget class="uAnalogClock" name="w_AnalogClock" native="true">
     <property name="geometry">
      <rect>
-      <x>30</x>
-      <y>30</y>
+      <x>10</x>
+      <y>10</y>
       <width>261</width>
       <height>251</height>
      </rect>

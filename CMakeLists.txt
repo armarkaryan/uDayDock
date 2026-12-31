@@ -22,6 +22,9 @@ set(PROJECT_SOURCES
         udaydockwindow.cpp
         udaydockwindow.h
         udaydockwindow.ui
+        uanalogclock.cpp
+        uanalogclock.h
+        uanalogclock.ui
         ${TS_FILES}
 )
 
@@ -29,13 +32,14 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
     qt_add_executable(uDayDock
         MANUAL_FINALIZATION
         ${PROJECT_SOURCES}
-        uanalogclock.h uanalogclock.cpp uanalogclock.ui
-        uanalogclock.cpp uanalogclock.h uanalogclock.ui
     )
-# Define target properties for Android with Qt 6 as:
-#    set_property(TARGET uDayDock APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
-#                 ${CMAKE_CURRENT_SOURCE_DIR}/android)
-# For more information, see https://doc.qt.io/qt-6/qt-add-executable.html#target-creation
+
+    # Пользовательский Android-шаблон (каталог android/ в корне проекта)
+    if(ANDROID)
+        set_property(TARGET uDayDock APPEND PROPERTY
+            QT_ANDROID_PACKAGE_SOURCE_DIR
+            ${CMAKE_CURRENT_SOURCE_DIR}/android)
+    endif()
 
     qt_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})
 else()
@@ -43,8 +47,8 @@ else()
         add_library(uDayDock SHARED
             ${PROJECT_SOURCES}
         )
-# Define properties for Android with Qt 5 after find_package() calls as:
-#    set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
+        # Пользовательский Android-шаблон для Qt 5
+        set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
     else()
         add_executable(uDayDock
             ${PROJECT_SOURCES}

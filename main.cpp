@@ -26,6 +26,7 @@
 #include <QApplication>
 #include <QLocale>
 #include <QTranslator>
+#include <QScreen>
 
 int main(int argc, char *argv[])
 {
@@ -41,7 +42,12 @@ int main(int argc, char *argv[])
         }
     }
     uDayDockWindow w;
+#ifdef Q_OS_ANDROID
+    w.setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
     w.show();
-    // w.showFullScreen();
+    w.setGeometry(QGuiApplication::primaryScreen()->availableGeometry());
+#else
+    w.show();
+#endif
     return a.exec();
 }
