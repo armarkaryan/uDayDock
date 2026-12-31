@@ -6,7 +6,7 @@
  *
  * @author      Артур Маркарян
  * @date        31.12.2026
- * @version     0.1.1.0
+ * @version     0.1.2.0
  * @license     LGPLv3
  * @copyright   Arthur Markaryan
  *
@@ -20,7 +20,6 @@
 #include <QPainterStateGuard>
 #include <QTime>
 #include <QTimer>
-#include <QKeyEvent>
 
 uAnalogClock::uAnalogClock(QWidget *parent)
     : QWidget(parent)
@@ -32,7 +31,6 @@ uAnalogClock::uAnalogClock(QWidget *parent)
     connect(timer, &QTimer::timeout, this, QOverload<>::of(&uAnalogClock::update));
     timer->start(1000);
 
-    setWindowTitle(tr("Analog Clock"));
     resize(200, 200);
 }
 
@@ -114,21 +112,4 @@ void uAnalogClock::paintEvent(QPaintEvent *)
         painter.drawLine(92, 0, 96, 0);
         painter.rotate(6.0);
     }
-}
-
-void uAnalogClock::keyPressEvent(QKeyEvent *event)
-{
-    if (event->key() == Qt::Key_Escape)
-    {
-        if (isFullScreen())
-        {
-            showNormal();
-        }
-        else
-        {
-            showFullScreen();
-        }
-    }
-
-    QWidget::keyPressEvent(event);
 }

@@ -7,11 +7,12 @@
  *
  * @author      Артур Маркарян
  * @date        31.12.2026
- * @version     0.1.1.0
+ * @version     0.1.2.0
  * @license     LGPLv3
  * @copyright   Arthur Markaryan
  *
  * @par Changelog:
+ * 31.12.2026   v0.1.2.0    Arthur Markaryan - refactor: remove keyPressEvent from widget.
  * 31.12.2026   v0.1.1.0    Arthur Markaryan - feat: implement analog clock functionality from AnalogClock.
  * 30.12.2026   v0.1.0.0    Arthur Markaryan - feat: Initial implementation.
  *
@@ -29,7 +30,7 @@
 #define UANALOGCLOCK_NAME                   "uAnalogClock"
 #define UANALOGCLOCK_VERSION_MAIN           (0x00U) /*!< [31:24] main version */
 #define UANALOGCLOCK_VERSION_SUB1           (0x01U) /*!< [23:16] sub1 version */
-#define UANALOGCLOCK_VERSION_SUB2           (0x01U) /*!< [15:8]  sub2 version */
+#define UANALOGCLOCK_VERSION_SUB2           (0x02U) /*!< [15:8]  sub2 version */
 #define UANALOGCLOCK_VERSION_RC             (0x00U) /*!< [7:0]  release candidate */
 #define UANALOGCLOCK_VERSION                ((UANALOGCLOCK_VERSION_MAIN << 24) \
                                             |(UANALOGCLOCK_VERSION_SUB1 << 16) \
@@ -52,7 +53,6 @@ public:
 
 protected:
     void paintEvent(QPaintEvent *event) override;
-    void keyPressEvent(QKeyEvent *event) override;
 
 private:
     Ui::uAnalogClock *ui;
