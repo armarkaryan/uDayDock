@@ -9,11 +9,12 @@
  *
  * @author		Артур Маркарян
  * @date		01.01.2027
- * @version		0.2.0.0
+ * @version		0.2.1.0
  * @license		LGPLv3
  * @copyright	Arthur Markaryan
  *
  * @par Changelog:
+ * 01.01.2027	v0.2.1.0	Arthur Markaryan - refactor: set name of the day to upper case.
  * 01.01.2027	v0.2.0.0	Arthur Markaryan - feat: implement editable planned and completed lists with per-date storage,
  *							report import/export and Doxygen-documented API; license: switch module to LGPLv3.
  * 01.01.2027	v0.1.0.1	Arthur Markaryan - feat: add module version constants;
@@ -40,7 +41,7 @@ class QListWidget;
 #define UDAY_SUMMARY_NAME			"uDaySummary"
 #define UDAY_SUMMARY_VERSION_MAIN	(0x00U)	/*!< [31:24] main version */
 #define UDAY_SUMMARY_VERSION_SUB1	(0x02U)	/*!< [23:16] sub1 version */
-#define UDAY_SUMMARY_VERSION_SUB2	(0x00U)	/*!< [15:8]  sub2 version */
+#define UDAY_SUMMARY_VERSION_SUB2	(0x01U)	/*!< [15:8]  sub2 version */
 #define UDAY_SUMMARY_VERSION_RC		(0x00U)	/*!< [7:0]   release candidate */
 #define UDAY_SUMMARY_VERSION		((UDAY_SUMMARY_VERSION_MAIN << 24) \
 									|(UDAY_SUMMARY_VERSION_SUB1 << 16) \

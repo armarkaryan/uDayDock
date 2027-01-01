@@ -8,7 +8,7 @@
  *
  * @author		Артур Маркарян
  * @date		01.01.2027
- * @version		0.2.0.0
+ * @version		0.2.1.0
  * @license		LGPLv3
  * @copyright	Arthur Markaryan
  *
@@ -625,9 +625,15 @@ void uDaySummary::updateDateLabel()
 	}
 
 	const QLocale locale(QLocale::Russian);
-	QString text = locale.toString(m_date, QStringLiteral("dd.MM.yyyy — dddd"));
-	if (!text.isEmpty())
-		text[0] = text.at(0).toUpper();
+    QString text = locale.toString(m_date, QStringLiteral("dd.MM.yyyy — dddd"));
+    if (!text.isEmpty())
+    {
+        QString dayName = locale.dayName(m_date.dayOfWeek(), QLocale::LongFormat);
+        if (!dayName.isEmpty()) {
+            dayName[0] = dayName[0].toUpper();
+        }
+        text = locale.toString(m_date, QStringLiteral("dd.MM.yyyy")) + QStringLiteral(" — ") + dayName;
+    }
 	ui->l_Date->setText(text);
 }
 
