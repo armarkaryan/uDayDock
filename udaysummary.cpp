@@ -8,7 +8,7 @@
  *
  * @author		Артур Маркарян
  * @date		01.01.2027
- * @version		0.2.1.0
+ * @version		0.2.2.0
  * @license		LGPLv3
  * @copyright	Arthur Markaryan
  *
@@ -19,12 +19,14 @@
 #include "ui_udaysummary.h"
 
 #include <QDir>
+#include <QEvent>
 #include <QFile>
 #include <QFileDialog>
 #include <QInputDialog>
 #include <QListWidget>
 #include <QLocale>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSaveFile>
@@ -60,6 +62,12 @@ QString normalizeItemText(const QString &value)
 	return lines.join(QLatin1Char('\n'));
 }
 
+//! Приводит название дня к одной строке без пробелов по краям.
+QString normalizeDayTitle(const QString &value)
+{
+	return value.simplified();
+}
+
 //! Убирает разметку Confluence, которая встречается в строках отчёта.
 QString cleanReportLine(QString text)
 {
@@ -89,6 +97,7 @@ QMap<QDate, DayData> parseReport(const QString &reportText)
 {
 	QMap<QDate, DayData> days;
 	const QRegularExpression dateExpression(QStringLiteral(R"(^\s*\[(\d{2}\.\d{2}\.\d{4})\]\s*-)"));
+	const QRegularExpression titleExpression(QStringLiteral(R"(^\s*\[\d{2}\.\d{2}\.\d{4}\]\s*-\s*[^:\r\n]*:\s*(.*?)\s*$)"));
 	const QRegularExpression lineBreakExpression(QStringLiteral(R"(\r\n|\n|\r)"));
 	const QRegularExpression leadingNonWord(QStringLiteral(R"(^[^\p{L}\p{N}]+)"),
 		QRegularExpression::UseUnicodePropertiesOption);
@@ -107,8 +116,16 @@ QMap<QDate, DayData> parseReport(const QString &reportText)
 			currentDate = parsedDate;
 			section = ReportSection::None;
 			style = ItemStyle::Unknown;
-			if (parsedDate.isValid() && !days.contains(parsedDate))
-				days.insert(parsedDate, DayData());
+			if (parsedDate.isValid()) {
+				if (!days.contains(parsedDate))
+					days.insert(parsedDate, DayData());
+				const QRegularExpressionMatch titleMatch = titleExpression.match(line);
+				if (titleMatch.hasMatch()) {
+					const QString title = normalizeDayTitle(titleMatch.captured(1));
+					if (!title.isEmpty() && days[parsedDate].title.isEmpty())
+						days[parsedDate].title = title;
+				}
+			}
 			continue;
 		}
 
@@ -235,6 +252,9 @@ uDaySummary::uDaySummary(QWidget *parent)
 {
 	ui->setupUi(this);
 
+	ui->l_Date->installEventFilter(this);
+	ui->l_Date->setCursor(Qt::PointingHandCursor);
+
 	ui->verticalLayoutRoot->setStretchFactor(ui->gb_Planned, 1);
 	ui->verticalLayoutRoot->setStretchFactor(ui->gb_Completed, 1);
 	ui->lw_Planned->setResizeMode(QListView::Adjust);
@@ -270,6 +290,11 @@ QDate uDaySummary::currentDate() const
 	return m_date;
 }
 
+QString uDaySummary::dayTitle() const
+{
+	return m_days.value(m_date).title;
+}
+
 DayData uDaySummary::dayData() const
 {
 	return m_days.value(m_date);
@@ -286,6 +311,7 @@ void uDaySummary::setDayData(const QDate &date, const DayData &data)
 		return;
 
 	DayData normalized;
+	normalized.title = normalizeDayTitle(data.title);
 	for (const QString &item : data.planned) {
 		const QString text = normalizeItemText(item);
 		if (!text.isEmpty())
@@ -298,9 +324,26 @@ void uDaySummary::setDayData(const QDate &date, const DayData &data)
 	}
 
 	m_days.insert(date, normalized);
-	if (date == m_date)
+	if (date == m_date) {
 		refreshLists();
+		updateDateLabel();
+	}
 	emit dataChanged(date);
+}
+
+void uDaySummary::setDayTitle(const QString &title)
+{
+	if (!m_date.isValid())
+		return;
+
+	const QString normalized = normalizeDayTitle(title);
+	const QString current = dayTitle();
+	if (normalized == current)
+		return;
+
+	m_days[m_date].title = normalized;
+	updateDateLabel();
+	emit dataChanged(m_date);
 }
 
 int uDaySummary::dayCount() const
@@ -351,6 +394,7 @@ bool uDaySummary::loadReportText(const QString &reportText)
 
 	m_days = parsed;
 	refreshLists();
+	updateDateLabel();
 	emit dataChanged(m_date);
 	return true;
 }
@@ -396,8 +440,12 @@ QString uDaySummary::reportText() const
 		if (!weekday.isEmpty())
 			weekday[0] = weekday.at(0).toUpper();
 
-		report += QStringLiteral("[%1] - %2\n")
+		report += QStringLiteral("[%1] - %2")
 			.arg(date.toString(QStringLiteral("dd.MM.yyyy")), weekday);
+		const QString title = it.value().title;
+		if (!title.isEmpty())
+			report += QStringLiteral(": ") + title;
+		report += QLatin1Char('\n');
 		report += QStringLiteral("Запланировано:\n");
 		for (const QString &item : it.value().planned)
 			appendReportItem(report, item);
@@ -538,6 +586,35 @@ void uDaySummary::removeSelectedItem(bool planned)
 	emit dataChanged(m_date);
 }
 
+void uDaySummary::editDayTitle()
+{
+	if (!m_date.isValid())
+		return;
+
+	QInputDialog dialog(this);
+	dialog.setWindowTitle(tr("Название дня"));
+	dialog.setLabelText(tr("Название (описание) дня:"));
+	dialog.setTextValue(dayTitle());
+	dialog.resize(480, 180);
+	if (dialog.exec() != QDialog::Accepted)
+		return;
+
+	setDayTitle(dialog.textValue());
+}
+
+bool uDaySummary::eventFilter(QObject *watched, QEvent *event)
+{
+	if (watched == ui->l_Date && event->type() == QEvent::MouseButtonRelease) {
+		const QMouseEvent *mouseEvent = static_cast<const QMouseEvent *>(event);
+		if (mouseEvent->button() == Qt::LeftButton) {
+			editDayTitle();
+			return true;
+		}
+	}
+
+	return QWidget::eventFilter(watched, event);
+}
+
 void uDaySummary::importReportFromFile()
 {
 	const QString fileName = QFileDialog::getOpenFileName(this, tr("Импорт отчёта"), QString(),
@@ -547,7 +624,9 @@ void uDaySummary::importReportFromFile()
 
 	bool hasData = false;
 	for (auto it = m_days.cbegin(); it != m_days.cend() && !hasData; ++it) {
-		hasData = !it.value().planned.isEmpty() || !it.value().completed.isEmpty();
+		hasData = !it.value().title.isEmpty()
+			|| !it.value().planned.isEmpty()
+			|| !it.value().completed.isEmpty();
 	}
 	if (hasData) {
 		QMessageBox box(QMessageBox::Question, tr("Импорт отчёта"),
@@ -570,8 +649,11 @@ void uDaySummary::importReportFromFile()
 
 	int daysWithItems = 0;
 	for (auto it = m_days.cbegin(); it != m_days.cend(); ++it) {
-		if (!it.value().planned.isEmpty() || !it.value().completed.isEmpty())
+		if (!it.value().title.isEmpty()
+			|| !it.value().planned.isEmpty()
+			|| !it.value().completed.isEmpty()) {
 			++daysWithItems;
+		}
 	}
 	QMessageBox::information(this, tr("Импорт отчёта"),
 		tr("Отчёт загружен: дат — %1, из них с пунктами — %2.\nВыберите дату в календаре.")
@@ -625,16 +707,19 @@ void uDaySummary::updateDateLabel()
 	}
 
 	const QLocale locale(QLocale::Russian);
-    QString text = locale.toString(m_date, QStringLiteral("dd.MM.yyyy — dddd"));
-    if (!text.isEmpty())
-    {
-        QString dayName = locale.dayName(m_date.dayOfWeek(), QLocale::LongFormat);
-        if (!dayName.isEmpty()) {
-            dayName[0] = dayName[0].toUpper();
-        }
-        text = locale.toString(m_date, QStringLiteral("dd.MM.yyyy")) + QStringLiteral(" — ") + dayName;
-    }
-	ui->l_Date->setText(text);
+	QString dayName = locale.dayName(m_date.dayOfWeek(), QLocale::LongFormat);
+	if (!dayName.isEmpty())
+		dayName[0] = dayName.at(0).toUpper();
+
+	const QString prefix = QStringLiteral("%1 - %2:")
+		.arg(locale.toString(m_date, QStringLiteral("dd.MM.yyyy")), dayName);
+	QString label = QStringLiteral("<b>%1</b>").arg(prefix.toHtmlEscaped());
+
+	const QString title = dayTitle();
+	if (!title.isEmpty())
+		label += QLatin1Char(' ') + title.toHtmlEscaped();
+
+	ui->l_Date->setText(label);
 }
 
 void uDaySummary::updateCounts()

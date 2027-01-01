@@ -46,6 +46,12 @@
      <property name="text">
       <string>Дата</string>
      </property>
+     <property name="textFormat">
+      <enum>Qt::RichText</enum>
+     </property>
+     <property name="toolTip">
+      <string>Нажмите, чтобы изменить название дня</string>
+     </property>
      <property name="wordWrap">
       <bool>true</bool>
      </property>

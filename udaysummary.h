@@ -9,11 +9,13 @@
  *
  * @author		Артур Маркарян
  * @date		01.01.2027
- * @version		0.2.1.0
+ * @version		0.2.2.0
  * @license		LGPLv3
  * @copyright	Arthur Markaryan
  *
  * @par Changelog:
+ * 01.01.2027	v0.2.2.0	Arthur Markaryan - feat: add an editable day title displayed after the bold date and weekday prefix;
+ *							read and write the day title in the text report.
  * 01.01.2027	v0.2.1.0	Arthur Markaryan - refactor: set name of the day to upper case.
  * 01.01.2027	v0.2.0.0	Arthur Markaryan - feat: implement editable planned and completed lists with per-date storage,
  *							report import/export and Doxygen-documented API; license: switch module to LGPLv3.
@@ -41,7 +43,7 @@ class QListWidget;
 #define UDAY_SUMMARY_NAME			"uDaySummary"
 #define UDAY_SUMMARY_VERSION_MAIN	(0x00U)	/*!< [31:24] main version */
 #define UDAY_SUMMARY_VERSION_SUB1	(0x02U)	/*!< [23:16] sub1 version */
-#define UDAY_SUMMARY_VERSION_SUB2	(0x01U)	/*!< [15:8]  sub2 version */
+#define UDAY_SUMMARY_VERSION_SUB2	(0x02U)	/*!< [15:8]  sub2 version */
 #define UDAY_SUMMARY_VERSION_RC		(0x00U)	/*!< [7:0]   release candidate */
 #define UDAY_SUMMARY_VERSION		((UDAY_SUMMARY_VERSION_MAIN << 24) \
 									|(UDAY_SUMMARY_VERSION_SUB1 << 16) \
@@ -63,6 +65,7 @@ QT_END_NAMESPACE
  */
 struct DayData
 {
+	QString title;			//!< Название (описание) дня.
 	QStringList planned;	//!< Запланированные пункты дня.
 	QStringList completed;	//!< Выполненные пункты дня.
 };
@@ -99,8 +102,14 @@ public:
 	QDate currentDate() const;
 
 	/**
+	 * @brief Возвращает название (описание) текущего дня.
+	 * @return Название дня; пустая строка, если название не задано.
+	 */
+	QString dayTitle() const;
+
+	/**
 	 * @brief Возвращает копию данных текущей даты.
-	 * @return Независимые списки запланированных и выполненных пунктов.
+	 * @return Название дня и независимые списки запланированных и выполненных пунктов.
 	 */
 	DayData dayData() const;
 
@@ -120,6 +129,14 @@ public:
 	 *			Для date создаётся или заменяется запись, даже если списки пусты.
 	 */
 	void setDayData(const QDate &date, const DayData &data);
+
+	/**
+	 * @brief Задаёт название (описание) текущего дня.
+	 * @param title Новое название; пустая строка удаляет название.
+	 * @details Пробелы по краям и переводы строк отбрасываются. После изменения
+	 *			обновляется надпись l_Date и испускается dataChanged().
+	 */
+	void setDayTitle(const QString &title);
 
 	/**
 	 * @brief Возвращает количество дат, для которых есть записи в памяти.
@@ -179,6 +196,17 @@ signals:
 	 */
 	void dataChanged(const QDate &date);
 
+protected:
+	/**
+	 * @brief Обрабатывает нажатие на надпись с датой l_Date.
+	 * @param watched Объект, для которого установлен фильтр событий.
+	 * @param event Событие Qt.
+	 * @return true, если событие обработано как открытие редактора названия дня.
+	 * @details Нажатие левой кнопкой мыши (в том числе синтезируемое касанием
+	 *			на планшете) открывает диалог редактирования названия дня.
+	 */
+	bool eventFilter(QObject *watched, QEvent *event) override;
+
 private:
 	//! Возвращает редактируемый список виджета: запланированный или выполненный.
 	QListWidget *listFor(bool planned) const;
@@ -194,6 +222,9 @@ private:
 
 	//! Удаляет текущий пункт выбранного списка после подтверждения.
 	void removeSelectedItem(bool planned);
+
+	//! Открывает диалог редактирования названия (описания) текущего дня.
+	void editDayTitle();
 
 	//! Открывает диалог выбора файла и загружает отчёт.
 	void importReportFromFile();
