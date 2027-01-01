@@ -7,8 +7,8 @@
  *				загрузку и сохранение текстового отчёта.
  *
  * @author		Артур Маркарян
- * @date		01.01.2027
- * @version		0.2.2.0
+ * @date		02.01.2027
+ * @version		0.2.2.1
  * @license		LGPLv3
  * @copyright	Arthur Markaryan
  *
@@ -27,10 +27,12 @@
 #include <QLocale>
 #include <QMessageBox>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSignalBlocker>
+#include <QStyle>
 
 namespace {
 
@@ -246,6 +248,23 @@ void appendReportItem(QString &report, const QString &item)
 
 } // namespace
 
+ElidedLabel::ElidedLabel(QWidget *parent)
+	: QLabel(parent)
+{
+	setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+}
+
+void ElidedLabel::paintEvent(QPaintEvent *)
+{
+	QPainter painter(this);
+	painter.setFont(font());
+
+	const QRect area = contentsRect();
+	const QString visibleText = fontMetrics().elidedText(text(), Qt::ElideRight, area.width());
+	style()->drawItemText(&painter, area, int(alignment()), palette(), isEnabled(),
+		visibleText, foregroundRole());
+}
+
 uDaySummary::uDaySummary(QWidget *parent)
 	: QWidget(parent)
 	, ui(new Ui::uDaySummary)
@@ -254,6 +273,15 @@ uDaySummary::uDaySummary(QWidget *parent)
 
 	ui->l_Date->installEventFilter(this);
 	ui->l_Date->setCursor(Qt::PointingHandCursor);
+	ui->l_DayDescription->installEventFilter(this);
+	ui->l_DayDescription->setCursor(Qt::PointingHandCursor);
+
+	// Поле даты и кнопки имеют фиксированную ширину, а описание дня
+	// занимает всё оставшееся место в строке заголовка.
+	ui->horizontalLayout->setStretch(0, 0);
+	ui->horizontalLayout->setStretch(1, 1);
+	ui->horizontalLayout->setStretch(2, 0);
+	ui->horizontalLayout->setStretch(3, 0);
 
 	ui->verticalLayoutRoot->setStretchFactor(ui->gb_Planned, 1);
 	ui->verticalLayoutRoot->setStretchFactor(ui->gb_Completed, 1);
@@ -604,7 +632,8 @@ void uDaySummary::editDayTitle()
 
 bool uDaySummary::eventFilter(QObject *watched, QEvent *event)
 {
-	if (watched == ui->l_Date && event->type() == QEvent::MouseButtonRelease) {
+	const bool isDateArea = watched == ui->l_Date || watched == ui->l_DayDescription;
+	if (isDateArea && event->type() == QEvent::MouseButtonRelease) {
 		const QMouseEvent *mouseEvent = static_cast<const QMouseEvent *>(event);
 		if (mouseEvent->button() == Qt::LeftButton) {
 			editDayTitle();
@@ -703,6 +732,7 @@ void uDaySummary::updateDateLabel()
 {
 	if (!m_date.isValid()) {
 		ui->l_Date->setText(tr("Дата не выбрана"));
+		ui->l_DayDescription->clear();
 		return;
 	}
 
@@ -713,13 +743,14 @@ void uDaySummary::updateDateLabel()
 
 	const QString prefix = QStringLiteral("%1 - %2:")
 		.arg(locale.toString(m_date, QStringLiteral("dd.MM.yyyy")), dayName);
-	QString label = QStringLiteral("<b>%1</b>").arg(prefix.toHtmlEscaped());
-
 	const QString title = dayTitle();
-	if (!title.isEmpty())
-		label += QLatin1Char(' ') + title.toHtmlEscaped();
+	const QString editHint = tr("Нажмите, чтобы изменить название дня");
 
-	ui->l_Date->setText(label);
+	ui->l_Date->setText(prefix);
+	ui->l_DayDescription->setText(title);
+	ui->l_DayDescription->setToolTip(title.isEmpty()
+		? editHint
+		: title.toHtmlEscaped() + QLatin1Char('\n') + editHint);
 }
 
 void uDaySummary::updateCounts()

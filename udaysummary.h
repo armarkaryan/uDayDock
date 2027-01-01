@@ -8,12 +8,15 @@
  *				История изменений модуля ведётся в этом файле.
  *
  * @author		Артур Маркарян
- * @date		01.01.2027
- * @version		0.2.2.0
+ * @date		02.01.2027
+ * @version		0.2.2.1
  * @license		LGPLv3
  * @copyright	Arthur Markaryan
  *
  * @par Changelog:
+ * 02.01.2027	v0.2.2.1	Arthur Markaryan - fix: show the day description in the separate single-line
+ *							l_DayDescription label with elision and prevent l_Date from wrapping;
+ *							refactor: updateDateLabel.
  * 01.01.2027	v0.2.2.0	Arthur Markaryan - feat: add an editable day title displayed after the bold date and weekday prefix;
  *							read and write the day title in the text report.
  * 01.01.2027	v0.2.1.0	Arthur Markaryan - refactor: set name of the day to upper case.
@@ -31,6 +34,7 @@
 #define _UDAYSUMMARY_H_
 
 #include <QDate>
+#include <QLabel>
 #include <QMap>
 #include <QStringList>
 #include <QWidget>
@@ -44,7 +48,7 @@ class QListWidget;
 #define UDAY_SUMMARY_VERSION_MAIN	(0x00U)	/*!< [31:24] main version */
 #define UDAY_SUMMARY_VERSION_SUB1	(0x02U)	/*!< [23:16] sub1 version */
 #define UDAY_SUMMARY_VERSION_SUB2	(0x02U)	/*!< [15:8]  sub2 version */
-#define UDAY_SUMMARY_VERSION_RC		(0x00U)	/*!< [7:0]   release candidate */
+#define UDAY_SUMMARY_VERSION_RC		(0x01U)	/*!< [7:0]   release candidate */
 #define UDAY_SUMMARY_VERSION		((UDAY_SUMMARY_VERSION_MAIN << 24) \
 									|(UDAY_SUMMARY_VERSION_SUB1 << 16) \
 									|(UDAY_SUMMARY_VERSION_SUB2 << 8 ) \
@@ -71,13 +75,40 @@ struct DayData
 };
 
 /**
+ * @class ElidedLabel
+ * @brief Однострочная надпись, сокращающая длинный текст многоточием.
+ * @details Полный текст остаётся в QLabel::text(); при отрисовке он
+ *			сокращается справа по ширине надписи, поэтому длинное описание
+ *			не переносится на несколько строк и не увеличивает высоту строки.
+ */
+class ElidedLabel : public QLabel
+{
+public:
+	/**
+	 * @brief Создаёт однострочную надпись с выравниванием по левому краю.
+	 * @param parent Родительский виджет; nullptr — виджет без родителя.
+	 */
+	explicit ElidedLabel(QWidget *parent = nullptr);
+
+protected:
+	/**
+	 * @brief Рисует текст, сокращённый по ширине содержимого надписи.
+	 * @param event Событие перерисовки; параметр не используется.
+	 */
+	void paintEvent(QPaintEvent *event) override;
+};
+
+/**
  * @class uDaySummary
  * @brief Виджет отображения и редактирования данных выбранного дня.
  * @details Показывает дату и два независимых списка: «Запланировано»
  *			и «Выполнено». Пункты можно добавлять, редактировать и удалять;
  *			в групповых заголовках выводятся раздельные счётчики. Данные
  *			хранятся в памяти по датам в течение сеанса и могут быть
- *			загружены из текстового отчёта или сохранены в него.
+ *			загружены из текстового отчёта или сохранены в него. Дата
+ *			и день недели выводятся жирным в l_Date, название дня —
+ *			обычным шрифтом в отдельной однострочной надписи l_DayDescription;
+ *			длинное название сокращается в ней многоточием.
  */
 class uDaySummary : public QWidget
 {
@@ -134,7 +165,7 @@ public:
 	 * @brief Задаёт название (описание) текущего дня.
 	 * @param title Новое название; пустая строка удаляет название.
 	 * @details Пробелы по краям и переводы строк отбрасываются. После изменения
-	 *			обновляется надпись l_Date и испускается dataChanged().
+	 *			обновляются надписи l_Date и l_DayDescription и испускается dataChanged().
 	 */
 	void setDayTitle(const QString &title);
 
@@ -198,12 +229,13 @@ signals:
 
 protected:
 	/**
-	 * @brief Обрабатывает нажатие на надпись с датой l_Date.
+	 * @brief Обрабатывает нажатие на дату l_Date или описание l_DayDescription.
 	 * @param watched Объект, для которого установлен фильтр событий.
 	 * @param event Событие Qt.
 	 * @return true, если событие обработано как открытие редактора названия дня.
 	 * @details Нажатие левой кнопкой мыши (в том числе синтезируемое касанием
-	 *			на планшете) открывает диалог редактирования названия дня.
+	 *			на планшете) на любую из этих надписей открывает диалог
+	 *			редактирования названия дня.
 	 */
 	bool eventFilter(QObject *watched, QEvent *event) override;
 
