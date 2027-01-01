@@ -32,6 +32,7 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
     qt_add_executable(uDayDock
         MANUAL_FINALIZATION
         ${PROJECT_SOURCES}
+        udaysummary.h udaysummary.cpp udaysummary.ui
     )
 
     # Пользовательский Android-шаблон (каталог android/ в корне проекта)

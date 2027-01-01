@@ -39,12 +39,16 @@
          </widget>
         </item>
         <item>
-         <widget class="QCalendarWidget" name="cw_Calendar"/>
+         <widget class="QCalendarWidget" name="cw_Calendar">
+          <property name="gridVisible">
+           <bool>true</bool>
+          </property>
+         </widget>
         </item>
        </layout>
       </item>
       <item>
-       <widget class="QWidget" name="w_DaySummary" native="true">
+       <widget class="uDaySummary" name="w_DaySummary" native="true">
         <property name="sizePolicy">
          <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
           <horstretch>0</horstretch>
@@ -74,6 +78,12 @@
    <class>uAnalogClock</class>
    <extends>QWidget</extends>
    <header location="global">uanalogclock.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>uDaySummary</class>
+   <extends>QWidget</extends>
+   <header location="global">udaysummary.h</header>
    <container>1</container>
   </customwidget>
  </customwidgets>
