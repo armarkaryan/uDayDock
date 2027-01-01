@@ -1,26 +1,22 @@
 /**
  * @file        main.cpp
  * @brief       Точка входа в программу uDayDock.
- * @details     Данный файл содержит функцию main(), которая:
- *              - Создает экземпляр QApplication;
- *              - Задает имя организации и приложения (от них зависят QSettings и QStandardPaths,
- *                в частности каталог, где лежит settings.set);
- *              - Создает и отображает главное окно приложения
- *              - Запускает цикл обработки событий Qt
+ * @details     Создаёт экземпляр QApplication, пытается загрузить перевод
+ *              для языка интерфейса из ресурса :/i18n, создаёт и показывает
+ *              главное окно, после чего запускает цикл обработки событий Qt.
+ *              На Android окно показывается без рамки на всю доступную
+ *              область основного экрана.
  *
  * @author      Артур Маркарян
- * @date        30.12.2026
- * @version     0.1.1.0
- * @license     LGPLv3
+ * @date        01.01.2027 
+ * @version     0.1.1.1
+ * @license		LGPLv3
  * @copyright   Arthur Markaryan
  *
- * @par Changelog:
- * 30.12.2026   v0.1.1.0    Arthur Markaryan - style: add Doxygen file header.
- * 30.12.2026   v0.1.0.0    Arthur Markaryan - feat: Initial implementation.
- *
- * @see         ...
+ * @see         main.h, uDayDockWindow
  */
 
+#include "main.h"
 #include "udaydockwindow.h"
 
 #include <QApplication>
@@ -28,26 +24,32 @@
 #include <QTranslator>
 #include <QScreen>
 
+/**
+* @brief Точка входа в программу uDayDock.
+* @param argc Количество аргументов командной строки.
+* @param argv Массив аргументов командной строки.
+* @return Код завершения, возвращённый циклом обработки событий Qt.
+*/
 int main(int argc, char *argv[])
 {
-    QApplication a(argc, argv);
+	QApplication a(argc, argv);
 
-    QTranslator translator;
-    const QStringList uiLanguages = QLocale::system().uiLanguages();
-    for (const QString &locale : uiLanguages) {
-        const QString baseName = "uDayDock_" + QLocale(locale).name();
-        if (translator.load(":/i18n/" + baseName)) {
-            a.installTranslator(&translator);
-            break;
-        }
-    }
-    uDayDockWindow w;
+	QTranslator translator;
+	const QStringList uiLanguages = QLocale::system().uiLanguages();
+	for (const QString &locale : uiLanguages) {
+		const QString baseName = "uDayDock_" + QLocale(locale).name();
+		if (translator.load(":/i18n/" + baseName)) {
+			a.installTranslator(&translator);
+			break;
+		}
+	}
+	uDayDockWindow w;
 #ifdef Q_OS_ANDROID
-    w.setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
-    w.show();
-    w.setGeometry(QGuiApplication::primaryScreen()->availableGeometry());
+	w.setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
+	w.show();
+	w.setGeometry(QGuiApplication::primaryScreen()->availableGeometry());
 #else
-    w.show();
+	w.show();
 #endif
-    return a.exec();
+	return a.exec();
 }
