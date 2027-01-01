@@ -7,7 +7,7 @@
  *
  * @author      Артур Маркарян
  * @date        01.01.2027
- * @version     0.1.2.1
+ * @version     0.1.2.2
  * @license		LGPLv3
  * @copyright   Arthur Markaryan
  *
